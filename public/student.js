@@ -94,10 +94,16 @@ function renderMenu() {
 
     const group = el('section', 'group');
     group.id = category.id;
-    group.append(el('h3', '', category.name));
+    const cards = el('div', 'product-grid');
+    group.append(el('h3', '', category.name), cards);
     for (const item of category.products) {
       const row = el('article', 'product');
-      const intro = el('div');
+      const image = el('img', 'product-image');
+      image.src = item.image;
+      image.alt = '';
+      image.loading = 'lazy';
+      image.decoding = 'async';
+      const intro = el('div', 'product-intro');
       intro.append(el('h4', '', item.name), el('p', '', item.description));
       const controls = el('div', 'product-side');
       const button = el('button', 'button outline', item.available ? 'Aggiungi' : 'Esaurito');
@@ -106,8 +112,8 @@ function renderMenu() {
       button.setAttribute('aria-label', `${item.available ? 'Aggiungi' : 'Esaurito'} ${item.name}`);
       button.addEventListener('click', () => adjust(item.id, 1));
       controls.append(el('strong', '', euro(item.price)), button);
-      row.append(intro, controls);
-      group.append(row);
+      row.append(image, intro, controls);
+      cards.append(row);
     }
     groups.append(group);
   }
@@ -158,7 +164,7 @@ function showOrder(order) {
   byId('order-status').textContent = order.status;
   byId('order-instructions').textContent = order.state === 3
     ? 'Il banco ha registrato il ritiro.'
-    : order.state === 2 ? 'Mostra questo numero al banco per pagare e ritirare la merenda.'
+    : order.state === 2 ? 'Mostra questo numero per il ritiro. Il pagamento si fa a Vitty o al Presidente.'
       : 'Lascia questa pagina aperta o riaprila sullo stesso dispositivo per controllare lo stato.';
   forgetOrder.hidden = order.state !== 3;
 }

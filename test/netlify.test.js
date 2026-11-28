@@ -45,13 +45,13 @@ test('Netlify: istanze separate condividono ordini, disponibilità e sessioni', 
 
   const place = id => call(instance(), '/api/orders', {
     method: 'POST',
-    body: { token: token(id), items: [{ id: 'acqua-2l', quantity: 2 }] }
+    body: { token: token(id), items: [{ id: 'acqua-2l', quantity: 2 }, { id: 'doddis-special', quantity: 1 }] }
   });
   const concurrent = await Promise.all([place(1), place(1), place(2), place(3)]);
   assert.deepEqual(concurrent.map(response => response.status).sort(), [200, 201, 201, 201]);
   const data = await Promise.all(concurrent.map(response => response.json()));
   assert.equal(data[0].code, data[1].code);
-  assert.equal(data[0].total, 300);
+  assert.equal(data[0].total, 10300);
 
   const headers = { Cookie: cookie.split(';')[0] };
   const response = await call(instance(), '/api/staff/orders', { headers });
@@ -79,7 +79,7 @@ test('Netlify: un deploy senza password mostra il listino e sospende gli ordini'
   const response = await call(handler, '/api/menu');
   const menu = await response.json();
   assert.equal(menu.open, false);
-  assert.equal(menu.categories.length, 3);
+  assert.equal(menu.categories.length, 4);
   const order = await call(handler, '/api/orders', { method: 'POST', body: {} });
   assert.equal(order.status, 503);
 });

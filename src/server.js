@@ -1,5 +1,5 @@
 import { createServer } from 'node:http';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pipeline, Readable } from 'node:stream';
 import { pathToFileURL } from 'node:url';
@@ -16,6 +16,14 @@ const staticFiles = new Map([
 ].map(([path, [file, contentType]]) => [
   path, [readFileSync(new URL(`../public/${file}`, import.meta.url)), contentType]
 ]));
+
+const thumbnailDirectory = new URL('../public/menu-images/', import.meta.url);
+for (const file of readdirSync(thumbnailDirectory)) {
+  if (!file.endsWith('.webp')) continue;
+  staticFiles.set(`/menu-images/${file}`, [
+    readFileSync(new URL(file, thumbnailDirectory)), 'image/webp'
+  ]);
+}
 
 export function createBar({ database, password, secureCookie = false, trustProxy = false }) {
   if (typeof password !== 'string' || password.length < 12 || password.length > 128) {

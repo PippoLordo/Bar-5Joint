@@ -2,11 +2,18 @@ import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypt
 import panini from './menu/panini.json' with { type: 'json' };
 import merende from './menu/merende.json' with { type: 'json' };
 import bevande from './menu/bevande.json' with { type: 'json' };
+import speciali from './menu/speciali.json' with { type: 'json' };
 
 const categories = [
-  ['panini', 'Panini'], ['merende', 'Merende'], ['bevande', 'Bevande']
+  ['panini', 'Panini'], ['merende', 'Merende'], ['bevande', 'Bevande'], ['speciali', 'Speciali']
 ];
-const catalog = [panini, merende, bevande].flatMap((items, index) => items.map(product => ({ ...product, category: categories[index][0] })));
+const catalog = [panini, merende, bevande, speciali].flatMap((items, index) =>
+  items.map(product => ({
+    ...product,
+    category: categories[index][0],
+    image: `/menu-images/${product.id}.webp`
+  }))
+);
 const products = new Map(catalog.map(product => [product.id, product]));
 const statuses = ['Ricevuto', 'In preparazione', 'Pronto', 'Ritirato'];
 const tokenPattern = /^[a-f0-9]{48}$/;

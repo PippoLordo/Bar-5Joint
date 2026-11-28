@@ -43,11 +43,18 @@ test('menù, coda su due client, riavvio e ritiro', async t => {
   assert.match((await req('/banco'))[1], /Password del banco/);
   const [menuStatus, menu] = await req('/api/menu');
   assert.equal(menuStatus, 200);
-  assert.deepEqual(menu.categories.map(category => category.id), ['panini', 'merende', 'bevande']);
-  assert.deepEqual(menu.categories.map(category => category.products.length), [6, 8, 3]);
+  assert.deepEqual(menu.categories.map(category => category.id), ['panini', 'merende', 'bevande', 'speciali']);
+  assert.deepEqual(menu.categories.map(category => category.products.length), [6, 8, 3, 3]);
   assert.equal(menu.categories[0].products.find(product => product.id === 'prosciutto').price, 170);
   assert.equal(menu.categories[1].products.find(product => product.id === 'masticante').price, 20);
   assert.equal(menu.categories[2].products.find(product => product.id === 'acqua-2l').price, 150);
+  assert.deepEqual(menu.categories[3].products.map(({ id, price }) => [id, price]), [
+    ['gta-6', 7999], ['ps5', 64999], ['doddis-special', 10000]
+  ]);
+  for (const item of menu.categories.flatMap(category => category.products)) {
+    assert.match(item.image, /^\/menu-images\/[a-z0-9-]+\.webp$/);
+    assert.equal((await req(item.image))[0], 200);
+  }
 
   const token = 'a'.repeat(48);
   const body = { token, items: [{ id: 'prosciutto', quantity: 2, price: 1 }, { id: 'acqua-2l', quantity: 1 }] };
