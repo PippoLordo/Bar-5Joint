@@ -69,6 +69,8 @@ function renderCart() {
   }
   byId('cart-empty').hidden = cart.size > 0;
   byId('cart-total').textContent = euro(total);
+  byId('cart-shortcut').hidden = cart.size === 0;
+  byId('cart-shortcut-total').textContent = euro(total);
   checkout.disabled = placing || (!pending && (!menu?.open || !cart.size));
   checkout.textContent = placing ? 'Invio in corso…' : pending ? 'Riprova lo stesso ordine' : 'Prenota l’ordine';
   for (const button of byId('menu-groups').querySelectorAll('button[data-id]')) {
