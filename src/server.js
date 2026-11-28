@@ -9,6 +9,7 @@ import { createSqliteStore } from './sqlite.js';
 const staticFiles = new Map([
   ['/', ['index.html', 'text/html; charset=utf-8']],
   ['/banco', ['banco.html', 'text/html; charset=utf-8']],
+  ['/favicon.png', ['favicon.png', 'image/png']],
   ['/style.css', ['style.css', 'text/css; charset=utf-8']],
   ['/shared.js', ['shared.js', 'text/javascript; charset=utf-8']],
   ['/student.js', ['student.js', 'text/javascript; charset=utf-8']],
