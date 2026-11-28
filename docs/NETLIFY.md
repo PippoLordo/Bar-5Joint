@@ -9,7 +9,7 @@
 5. Crea `CLASS_ROSTER` per **Production**, incollando il contenuto dell’elenco JSON su una riga. Il formato dei nominativi è **Cognome Nome**. Il server ordina l’elenco e lo mostra soltanto dopo aver verificato la password della classe. Chi gestisce gli ordini vede il destinatario accanto all’ordine.
 6. Torna in **Deploys** e avvia un nuovo deploy. Controlla che risulti pubblicato.
 
-La pagina principale è il menù. La pagina riservata a chi gestisce gli ordini si apre da **Gestione ordini** in fondo al menù. Il suo indirizzo è `/banco`. Le prenotazioni richiedono entrambe le password e l’elenco della classe. Il menù rimane consultabile durante la configurazione.
+La pagina principale è il menù. La pagina riservata a chi gestisce gli ordini si apre da **Gestione ordini** nella barra in alto, accanto a **Il tuo ordine**. Il suo indirizzo è `/banco`. Le prenotazioni richiedono entrambe le password e l’elenco della classe. Il menù rimane consultabile durante la configurazione.
 
 ## Ordini e verifiche
 
