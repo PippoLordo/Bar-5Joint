@@ -10,6 +10,7 @@ export default (request, context) => {
   return createApi({
     ...createBlobStorage(store),
     password: process.env.BAR_PASSWORD,
+    classPassword: process.env.CLASS_PASSWORD,
     secureCookie: true
   })(request);
 };

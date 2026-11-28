@@ -22,6 +22,7 @@ function blobService() {
 }
 
 const password = 'password-test-netlify';
+const classPassword = 'classe-test-netlify';
 const base = 'https://bar.example';
 const token = number => number.toString(16).padStart(48, '0');
 
@@ -36,7 +37,7 @@ function call(handler, path, { body, method = 'GET', headers = {} } = {}) {
 
 test('Netlify: istanze separate condividono ordini, disponibilità e sessioni', async () => {
   const store = blobService();
-  const instance = () => createApi({ ...createBlobStorage(store), password, secureCookie: true });
+  const instance = () => createApi({ ...createBlobStorage(store), password, classPassword, secureCookie: true });
   const staff = instance();
   const login = await call(staff, '/api/staff/login', { method: 'POST', body: { password } });
   assert.equal(login.status, 200);
@@ -45,7 +46,7 @@ test('Netlify: istanze separate condividono ordini, disponibilità e sessioni', 
 
   const place = id => call(instance(), '/api/orders', {
     method: 'POST',
-    body: { token: token(id), items: [{ id: 'acqua-2l', quantity: 2 }, { id: 'doddis-special', quantity: 1 }] }
+    body: { token: token(id), classPassword, items: [{ id: 'acqua-2l', quantity: 2 }, { id: 'doddis-special', quantity: 1 }] }
   });
   const concurrent = await Promise.all([place(1), place(1), place(2), place(3)]);
   assert.deepEqual(concurrent.map(response => response.status).sort(), [200, 201, 201, 201]);
@@ -86,4 +87,23 @@ test('Netlify: un deploy senza password mostra il listino e sospende gli ordini'
   assert.equal(menu.categories.length, 4);
   const order = await call(handler, '/api/orders', { method: 'POST', body: {} });
   assert.equal(order.status, 503);
+});
+
+test('gli ordini richiedono la password della classe, distinta da quella della gestione', async () => {
+  const store = blobService();
+  const instance = (secret = classPassword) => createApi({
+    ...createBlobStorage(store), password, classPassword: secret, secureCookie: true
+  });
+  const request = (handler, fields = {}) => call(handler, '/api/orders', {
+    method: 'POST', body: { token: token(1), items: [{ id: 'acqua-2l', quantity: 1 }], ...fields }
+  });
+  const handler = instance();
+  assert.equal((await request(handler)).status, 401);
+  assert.equal((await request(handler, { classPassword: password })).status, 401);
+  assert.equal((await request(instance(password), { classPassword: password })).status, 503);
+  assert.equal((await request(handler, { classPassword })).status, 201);
+  assert.equal((await request(handler, { classPassword: 'password-vecchia' })).status, 401);
+  assert.equal((await request(handler, { classPassword })).status, 200);
+  const login = await call(handler, '/api/staff/login', { method: 'POST', body: { password: classPassword } });
+  assert.equal(login.status, 401);
 });

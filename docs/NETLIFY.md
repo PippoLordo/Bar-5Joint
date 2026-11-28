@@ -5,9 +5,10 @@
 1. Importa il repository GitHub **PippoLordo/Bar-5Joint** e seleziona `main` come branch di produzione.
 2. Lascia vuota la directory base. Il file `netlify.toml` imposta **public** per le pagine e **netlify/functions** per le API. Lascia vuoto il comando di build.
 3. Apri **Project configuration → Environment variables**. Crea `BAR_PASSWORD` con una password che conosce solo chi gestisce il banco, da 12 a 128 caratteri. Se puoi scegliere l’ambito, seleziona **Functions**. Imposta il valore per **Production**. Per provare una Deploy Preview puoi assegnarle una password diversa.
-4. Torna in **Deploys** e avvia un nuovo deploy. Controlla che risulti pubblicato.
+4. Crea anche `CLASS_PASSWORD` per **Production**. Scegli da 12 a 128 caratteri e usa una password diversa da quella della gestione. Gli studenti la inseriscono nel carrello al momento della prenotazione.
+5. Torna in **Deploys** e avvia un nuovo deploy. Controlla che risulti pubblicato.
 
-La pagina principale è il menù. Dal link **Banco**, o aggiungendo `/banco` all’indirizzo del sito, si apre l’accesso dello staff. Finché la password manca o è fuori dai limiti, sul menù compaiono le prenotazioni sospese e il banco mostra il messaggio di configurazione.
+La pagina principale è il menù. La pagina riservata a chi gestisce gli ordini si apre aggiungendo `/banco` all’indirizzo del sito. Le prenotazioni richiedono entrambe le password. Il menù rimane consultabile durante la configurazione.
 
 ## Ordini e verifiche
 

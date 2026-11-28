@@ -4,6 +4,7 @@ const byId = id => document.getElementById(id);
 const cart = new Map();
 const products = new Map();
 const checkout = byId('checkout');
+const classPassword = byId('class-password');
 const reloadMenu = byId('reload-menu');
 const tracking = byId('ordine');
 const forgetOrder = byId('forget-order');
@@ -219,8 +220,11 @@ async function loadOrder(token) {
   }
 }
 
-checkout.addEventListener('click', async () => {
-  if (placing) return;
+byId('checkout-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  if (placing || checkout.disabled) return;
+  classPassword.removeAttribute('aria-invalid');
+  const retrying = Boolean(pending);
   if (!pending) {
     pending = {
       token: Array.from(crypto.getRandomValues(new Uint8Array(24)), byte => byte.toString(16).padStart(2, '0')).join(''),
@@ -232,7 +236,9 @@ checkout.addEventListener('click', async () => {
   renderCart();
   message(byId('order-message'));
   try {
-    const order = await api('/api/orders', { method: 'POST', body: pending });
+    const body = { ...pending, classPassword: classPassword.value };
+    const order = await api('/api/orders', { method: 'POST', body });
+    classPassword.value = '';
     previous = { token: pending.token, order };
     history.unshift(previous);
     saveHistory();
@@ -243,10 +249,14 @@ checkout.addEventListener('click', async () => {
     showOrder(order);
     tracking.scrollIntoView({ block: 'start' });
   } catch (error) {
-    if ([400, 409].includes(error.status)) {
+    if ([400, 409].includes(error.status) || (error.status === 401 && !retrying)) {
       pending = null;
       persist('bar5joint.pending', null);
-      await refreshMenu();
+      if (error.status !== 401) await refreshMenu();
+    }
+    if (error.status === 401) {
+      classPassword.setAttribute('aria-invalid', 'true');
+      classPassword.select();
     }
     message(byId('order-message'), errorText(error));
   } finally {

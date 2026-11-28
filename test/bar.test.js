@@ -7,8 +7,9 @@ import { test } from 'node:test';
 import { createBar } from '../src/server.js';
 
 const password = 'prova-banco-24';
+const classPassword = 'prova-classe-24';
 async function start(database) {
-  const server = createBar({ database, password });
+  const server = createBar({ database, password, classPassword });
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
   let cookie;
@@ -40,7 +41,7 @@ test('menù, coda su due client, riavvio e ritiro', async t => {
   });
   const req = (...args) => bar.request(...args);
   assert.match((await req('/'))[1], /Il menù/);
-  assert.match((await req('/banco'))[1], /Password del banco/);
+  assert.match((await req('/banco'))[1], /Password di gestione/);
   const [menuStatus, menu] = await req('/api/menu');
   assert.equal(menuStatus, 200);
   assert.deepEqual(menu.categories.map(category => category.id), ['panini', 'merende', 'bevande', 'speciali']);
@@ -57,7 +58,7 @@ test('menù, coda su due client, riavvio e ritiro', async t => {
   }
 
   const token = 'a'.repeat(48);
-  const body = { token, items: [{ id: 'prosciutto', quantity: 2, price: 1 }, { id: 'acqua-2l', quantity: 1 }] };
+  const body = { token, classPassword, items: [{ id: 'prosciutto', quantity: 2, price: 1 }, { id: 'acqua-2l', quantity: 1 }] };
   const responses = await Promise.all([
     req('/api/orders', { method: 'POST', body }),
     req('/api/orders', { method: 'POST', body })

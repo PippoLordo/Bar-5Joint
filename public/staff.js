@@ -107,7 +107,7 @@ async function loadWorkspace(includeMenu) {
     if (focus) [...workspace.querySelectorAll('[data-focus]')].find(button => button.dataset.focus === focus)?.focus();
   } catch (error) {
     if (error.status === 401) {
-      if (signedIn) message(notice, 'Sessione scaduta. Accedi di nuovo al banco.');
+      if (signedIn) message(notice, 'Sessione scaduta. Accedi di nuovo alla gestione.');
       switchView(false);
     } else {
       if (!signedIn) switchView(false);
