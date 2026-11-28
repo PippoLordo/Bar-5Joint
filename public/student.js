@@ -1,0 +1,254 @@
+import { api, el, errorText, euro, message } from './shared.js';
+
+const byId = id => document.getElementById(id);
+const cart = new Map();
+const products = new Map();
+const checkout = byId('checkout');
+const tracking = byId('ordine');
+const forgetOrder = byId('forget-order');
+const limits = { quantity: 10, pieces: 20 };
+const readSaved = key => {
+  try { return JSON.parse(localStorage.getItem(key)); } catch { return null; }
+};
+const persist = (key, value) => {
+  try {
+    if (value == null) localStorage.removeItem(key);
+    else localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // The page still works when the browser blocks browser storage.
+  }
+};
+
+let menu;
+let menuVersion;
+let pending = readSaved('bar5joint.pending');
+const historySelect = byId('order-history');
+let history = readSaved('bar5joint.history') ?? [];
+let previous = history.find(entry => entry.token === readSaved('bar5joint.selected')) ?? history[0];
+let placing = false;
+
+function canAdd(id) {
+  return menu?.open && !pending && !placing && products.get(id)?.available &&
+    (cart.get(id) ?? 0) < limits.quantity &&
+    [...cart.values()].reduce((sum, quantity) => sum + quantity, 0) < limits.pieces;
+}
+
+function adjust(id, delta) {
+  if (pending || placing || (delta > 0 && !canAdd(id))) return;
+  const quantity = (cart.get(id) ?? 0) + delta;
+  if (quantity > 0) cart.set(id, quantity);
+  else cart.delete(id);
+  renderCart();
+}
+
+function quantityButton(id, delta) {
+  const name = products.get(id).name;
+  const button = el('button', 'button outline', delta < 0 ? '−' : '+');
+  button.type = 'button';
+  button.dataset.adjust = `${id}/${delta}`;
+  button.disabled = Boolean(pending) || placing || (delta > 0 && !canAdd(id));
+  button.setAttribute('aria-label', `${delta < 0 ? 'Togli' : 'Aggiungi'} una porzione di ${name}`);
+  button.addEventListener('click', () => adjust(id, delta));
+  return button;
+}
+
+function renderCart() {
+  const focusKey = document.activeElement?.dataset.adjust;
+  const lines = byId('cart-lines');
+  let total = 0;
+  lines.replaceChildren();
+  for (const [id, quantity] of cart) {
+    const item = products.get(id);
+    if (!item) continue;
+    const row = el('li');
+    const controls = el('div', 'qty');
+    controls.append(quantityButton(id, -1), el('span', '', quantity), quantityButton(id, 1));
+    row.append(el('span', '', item.name), controls);
+    lines.append(row);
+    total += quantity * item.price;
+  }
+  byId('cart-empty').hidden = cart.size > 0;
+  byId('cart-total').textContent = euro(total);
+  checkout.disabled = placing || (!pending && (!menu?.open || !cart.size));
+  checkout.textContent = placing ? 'Invio in corso…' : pending ? 'Riprova lo stesso ordine' : 'Prenota l’ordine';
+  for (const button of byId('menu-groups').querySelectorAll('button[data-id]')) {
+    button.disabled = !canAdd(button.dataset.id);
+  }
+  if (focusKey) [...lines.querySelectorAll('button')].find(button => button.dataset.adjust === focusKey)?.focus();
+}
+
+function renderMenu() {
+  const focusId = document.activeElement?.dataset.id;
+  const navigation = byId('categories');
+  const groups = byId('menu-groups');
+  navigation.replaceChildren();
+  groups.replaceChildren();
+  const status = byId('menu-status');
+  status.textContent = menu.open ? 'Prenotazioni aperte' : 'Prenotazioni sospese';
+  status.classList.toggle('closed', !menu.open);
+
+  for (const category of menu.categories) {
+    const link = el('a', '', category.name);
+    link.href = `#${category.id}`;
+    navigation.append(link);
+
+    const group = el('section', 'group');
+    group.id = category.id;
+    group.append(el('h3', '', category.name));
+    for (const item of category.products) {
+      const row = el('article', 'product');
+      const intro = el('div');
+      intro.append(el('h4', '', item.name), el('p', '', item.description));
+      const controls = el('div', 'product-side');
+      const button = el('button', 'button outline', item.available ? 'Aggiungi' : 'Esaurito');
+      button.type = 'button';
+      button.dataset.id = item.id;
+      button.setAttribute('aria-label', `${item.available ? 'Aggiungi' : 'Esaurito'} ${item.name}`);
+      button.addEventListener('click', () => adjust(item.id, 1));
+      controls.append(el('strong', '', euro(item.price)), button);
+      row.append(intro, controls);
+      group.append(row);
+    }
+    groups.append(group);
+  }
+  renderCart();
+  if (focusId) [...groups.querySelectorAll('button')].find(button => button.dataset.id === focusId)?.focus();
+}
+
+async function refreshMenu() {
+  try {
+    const latest = await api('/api/menu');
+    const version = JSON.stringify(latest);
+    if (version !== menuVersion) {
+      menuVersion = version;
+      menu = latest;
+      products.clear();
+      for (const category of menu.categories) for (const product of category.products) products.set(product.id, product);
+      if (cart.size === 0 && pending) {
+        for (const line of pending.items) if (products.has(line.id)) cart.set(line.id, line.quantity);
+      }
+      renderMenu();
+    }
+    message(byId('menu-error'));
+  } catch (error) {
+    message(byId('menu-error'), errorText(error));
+  }
+}
+
+function renderHistory() {
+  historySelect.replaceChildren();
+  for (const entry of history) {
+    const option = el('option', '', `Ordine #${entry.order.code}`);
+    option.value = entry.token;
+    historySelect.append(option);
+  }
+  historySelect.value = previous?.token ?? '';
+  historySelect.hidden = history.length < 2;
+  byId('history-label').hidden = history.length < 2;
+}
+
+function saveHistory() {
+  persist('bar5joint.history', history);
+  persist('bar5joint.selected', previous?.token ?? null);
+}
+
+function showOrder(order) {
+  tracking.hidden = false;
+  byId('order-code').textContent = `#${order.code}`;
+  byId('order-status').textContent = order.status;
+  byId('order-instructions').textContent = order.state === 3
+    ? 'Il banco ha registrato il ritiro.'
+    : order.state === 2 ? 'Mostra questo numero al banco per pagare e ritirare la merenda.'
+      : 'Lascia questa pagina aperta o riaprila sullo stesso dispositivo per controllare lo stato.';
+  forgetOrder.hidden = order.state !== 3;
+}
+
+async function refreshOrder() {
+  if (!previous || previous.order.state === 3) return;
+  const token = previous.token;
+  try {
+    const order = await api('/api/orders/current', { token });
+    if (previous?.token !== token || order.state < previous.order.state) return;
+    previous.order = order;
+    saveHistory();
+    showOrder(order);
+  } catch (error) {
+    if (error.status === 404 && previous?.token === token) {
+      message(byId('order-message'), 'Questo ordine non è più disponibile sul server.');
+    }
+  }
+}
+
+checkout.addEventListener('click', async () => {
+  if (placing) return;
+  if (!pending) {
+    pending = {
+      token: Array.from(crypto.getRandomValues(new Uint8Array(24)), byte => byte.toString(16).padStart(2, '0')).join(''),
+      items: Array.from(cart, ([id, quantity]) => ({ id, quantity }))
+    };
+    persist('bar5joint.pending', pending);
+  }
+  placing = true;
+  renderCart();
+  message(byId('order-message'));
+  try {
+    const order = await api('/api/orders', { method: 'POST', body: pending });
+    previous = { token: pending.token, order };
+    history.unshift(previous);
+    saveHistory();
+    renderHistory();
+    pending = null;
+    persist('bar5joint.pending', null);
+    cart.clear();
+    showOrder(order);
+    tracking.scrollIntoView({ block: 'start' });
+  } catch (error) {
+    if ([400, 409].includes(error.status)) {
+      pending = null;
+      persist('bar5joint.pending', null);
+      await refreshMenu();
+    }
+    message(byId('order-message'), errorText(error));
+  } finally {
+    placing = false;
+    renderCart();
+  }
+});
+
+function selectOrder(entry) {
+  previous = entry;
+  saveHistory();
+  renderHistory();
+  tracking.hidden = !previous;
+  if (previous) {
+    showOrder(previous.order);
+    refreshOrder();
+  }
+}
+
+historySelect.addEventListener('change', () => {
+  selectOrder(history.find(entry => entry.token === historySelect.value));
+});
+
+forgetOrder.addEventListener('click', () => {
+  history = history.filter(entry => entry.token !== previous.token);
+  selectOrder(history[0]);
+});
+
+document.querySelector('a[href="#ordine"]').addEventListener('click', event => {
+  if (tracking.hidden) {
+    event.preventDefault();
+    byId('cart-title').scrollIntoView();
+    message(byId('order-message'), 'Il numero comparirà qui dopo la prenotazione.');
+  }
+});
+
+renderHistory();
+if (previous) showOrder(previous.order);
+await Promise.all([refreshMenu(), refreshOrder()]);
+setInterval(() => {
+  if (!document.hidden) {
+    refreshOrder();
+    refreshMenu();
+  }
+}, 5000);

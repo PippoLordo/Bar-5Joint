@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#182b22">
+  <title>Bar 5Joint · Menù</title>
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/student.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="shell masthead-inner">
+      <a class="brand" href="/" aria-label="Bar 5Joint, menù"><b>5</b> Bar 5Joint</a>
+      <nav aria-label="Navigazione principale"><a href="#menu">Menù</a><a href="#ordine">Il tuo ordine</a><a class="nav-plain" href="/banco">Banco ↗</a></nav>
+    </div>
+  </header>
+  <main class="shell">
+    <section class="hero" aria-labelledby="welcome">
+      <div>
+        <p class="kicker">BAR SCOLASTICO</p>
+        <h1 id="welcome">La pausa,<br>senza la fila.</h1>
+        <p>Scegli la merenda, prenotala e mostra il numero d’ordine al banco quando è pronta.</p>
+        <a class="button light" href="#menu">Sfoglia il menù ↓</a>
+      </div>
+      <div class="ticket" aria-hidden="true"><span>BAR 5JOINT</span><strong>PAUSA</strong><span>RITIRO AL BANCO</span></div>
+    </section>
+    <section id="ordine" class="tracking" hidden aria-labelledby="track-title">
+      <div class="tracking-head">
+        <div><p class="kicker">IL TUO ORDINE</p><h2 id="track-title">Ordine <span id="order-code"></span></h2></div>
+        <span class="pill" id="order-status" role="status"></span>
+      </div>
+      <label id="history-label" class="history-label" for="order-history" hidden>Altri ordini su questo dispositivo</label>
+      <select id="order-history" hidden></select>
+      <p id="order-instructions"></p>
+      <button id="forget-order" class="button outline" type="button" hidden>Rimuovi ordine ritirato</button>
+    </section>
+    <div class="layout">
+      <section id="menu" aria-labelledby="menu-title">
+        <div class="section-head"><h2 id="menu-title">Il menù</h2><span class="pill" id="menu-status" role="status">Caricamento</span></div>
+        <p id="menu-error" class="notice" role="status" hidden></p>
+        <nav id="categories" class="categories" aria-label="Categorie del menù"></nav>
+        <div id="menu-groups"></div>
+      </section>
+      <aside class="cart panel" aria-labelledby="cart-title">
+        <h2 id="cart-title">Carrello</h2>
+        <p id="cart-empty" class="muted">Aggiungi qualcosa dal menù.</p>
+        <ul id="cart-lines" class="lines"></ul>
+        <div class="total"><span>Totale</span><strong id="cart-total">0,00 €</strong></div>
+        <p class="muted">Il pagamento si fa al banco.</p>
+        <button id="checkout" class="button primary full" type="button" disabled>Prenota l’ordine</button>
+        <p id="order-message" class="notice" role="status" hidden></p>
+      </aside>
+    </div>
+  </main>
+  <footer class="shell footer"><span>Bar 5Joint</span><span>Progetto scolastico · Gruppo 6</span></footer>
+</body>
+</html>

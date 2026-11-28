@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#182b22">
+  <title>Bar 5Joint · Banco</title>
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/staff.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="shell masthead-inner">
+      <a class="brand" href="/" aria-label="Bar 5Joint, menù"><b>5</b> Bar 5Joint</a>
+      <nav aria-label="Navigazione principale"><a href="/">Menù ↗</a><button id="logout" class="button outline" type="button" hidden>Esci</button></nav>
+    </div>
+  </header>
+  <main class="shell staff-main">
+    <header class="staff-title"><p class="kicker">GESTIONE ORDINI</p><h1>Banco</h1></header>
+    <p id="staff-message" class="notice" role="status" hidden></p>
+    <section id="login" class="panel login" aria-labelledby="login-title" hidden>
+      <h2 id="login-title">Accesso al banco</h2>
+      <form id="login-form">
+        <label for="password">Password del banco</label>
+        <input id="password" type="password" maxlength="128" autocomplete="current-password" required>
+        <button class="button primary" type="submit">Accedi</button>
+      </form>
+    </section>
+    <div id="workspace" class="staff-layout" hidden>
+      <section aria-labelledby="queue-title">
+        <div class="section-head"><h2 id="queue-title">Ordini in coda</h2><button class="button outline" id="reload" type="button">Aggiorna</button></div>
+        <div id="active"></div>
+        <details class="panel completed"><summary>Ultimi ordini ritirati</summary><div id="completed"></div></details>
+      </section>
+      <aside class="panel settings" aria-labelledby="availability-title">
+        <h2 id="availability-title">Disponibilità</h2>
+        <p id="open-status" class="pill"></p>
+        <button id="toggle-open" class="button outline full" type="button"></button>
+        <div id="stock"></div>
+      </aside>
+    </div>
+  </main>
+  <footer class="shell footer"><span>Bar 5Joint</span><span>Progetto scolastico · Gruppo 6</span></footer>
+</body>
+</html>
