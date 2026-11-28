@@ -25,6 +25,7 @@ const publicOrder = row => ({
   state: row.state,
   status: statuses[row.state],
   items: row.items,
+  recipient: row.recipient ?? null,
   total: row.total,
   created: row.created
 });
@@ -116,11 +117,30 @@ const hashPassword = value => typeof value === 'string' && value.length >= 12 &&
   ? digest(value) : null;
 const matchesPassword = (value, hash) => typeof value === 'string' && timingSafeEqual(digest(value), hash);
 
-export function createApi({ orders, sessions, password, classPassword, secureCookie = false, limit = () => {} }) {
+function parseRecipients(value) {
+  try {
+    const names = JSON.parse(value);
+    if (!Array.isArray(names) || !names.every(name => typeof name === 'string')) return [];
+    return [...new Set(names.map(name => name.trim()).filter(Boolean))].sort(new Intl.Collator('it').compare);
+  } catch {
+    return [];
+  }
+}
+
+export function createApi({ orders, sessions, password, classPassword, classRoster = '', secureCookie = false, limit = () => {} }) {
   const sessionDuration = 8 * 3600;
   const passwordHash = hashPassword(password);
   const classHash = hashPassword(classPassword);
-  const checkoutConfigured = Boolean(passwordHash && classHash && !timingSafeEqual(passwordHash, classHash));
+  const recipients = parseRecipients(classRoster);
+  const recipientNames = new Set(recipients);
+  const checkoutConfigured = Boolean(
+    passwordHash && classHash && recipients.length && !timingSafeEqual(passwordHash, classHash)
+  );
+
+  function requireClassPassword(value) {
+    if (!checkoutConfigured) throw new HttpError(503, 'Le prenotazioni non sono ancora configurate.');
+    if (!matchesPassword(value, classHash)) throw new HttpError(401, 'Password della classe errata.');
+  }
   const currentMenu = async () => {
     const state = passwordHash ? await orders.getMenuState() : { unavailable: [], open: false };
     return menu({ ...state, open: checkoutConfigured && state.open });
@@ -143,13 +163,21 @@ export function createApi({ orders, sessions, password, classPassword, secureCoo
       const { pathname: path, searchParams } = new URL(req.url);
       const method = req.method;
       if (method === 'GET' && path === '/api/menu') return respond(await currentMenu());
-      if (method === 'POST' && path === '/api/orders') {
-        if (!checkoutConfigured) throw new HttpError(503, 'Le prenotazioni non sono ancora configurate.');
+      if (method === 'POST' && path === '/api/orders/recipients') {
         limit(ip, 'order', 120, 60_000);
-        const { token, items, classPassword: value } = await readBody(req);
-        if (!matchesPassword(value, classHash)) throw new HttpError(401, 'Password della classe errata.');
+        const { classPassword: value } = await readBody(req);
+        requireClassPassword(value);
+        return respond({ recipients });
+      }
+      if (method === 'POST' && path === '/api/orders') {
+        limit(ip, 'order', 120, 60_000);
+        const { token, items, classPassword: value, recipient } = await readBody(req);
+        requireClassPassword(value);
         if (typeof token !== 'string' || !tokenPattern.test(token)) throw new HttpError(400, 'Ordine non valido.');
-        const { order, created } = await orders.addOrder(token, state => buildOrder(state, items));
+        const { order, created } = await orders.addOrder(token, state => {
+          if (!recipientNames.has(recipient)) throw new HttpError(400, 'Scegli un destinatario dall’elenco della classe.');
+          return { ...buildOrder(state, items), recipient };
+        });
         return respond(publicOrder(order), created ? 201 : 200);
       }
       if (method === 'GET' && path === '/api/orders/current') {

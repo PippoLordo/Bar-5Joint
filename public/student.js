@@ -5,6 +5,9 @@ const cart = new Map();
 const products = new Map();
 const checkout = byId('checkout');
 const classPassword = byId('class-password');
+const unlockRecipients = byId('unlock-recipients');
+const recipientField = byId('recipient-field');
+const recipientSelect = byId('recipient');
 const reloadMenu = byId('reload-menu');
 const tracking = byId('ordine');
 const forgetOrder = byId('forget-order');
@@ -34,6 +37,8 @@ const historySelect = byId('order-history');
 let history = readSaved('bar5joint.history') ?? [];
 let previous = history.find(entry => entry.token === readSaved('bar5joint.selected')) ?? history[0];
 let placing = false;
+let recipientsUnlocked = false;
+let loadingRecipients = false;
 
 function canAdd(id) {
   return menu?.open && !pending && !placing && products.get(id)?.available &&
@@ -81,7 +86,13 @@ function renderCart() {
   byId('cart-total').textContent = euro(total);
   byId('cart-shortcut').hidden = cart.size === 0;
   byId('cart-shortcut-total').textContent = euro(total);
-  checkout.disabled = placing || (!pending && (!menu?.open || !cart.size || unavailable));
+  const orderable = pending || (menu?.open && cart.size > 0 && !unavailable);
+  classPassword.disabled = placing;
+  unlockRecipients.hidden = recipientsUnlocked;
+  unlockRecipients.disabled = placing || loadingRecipients || !orderable || !classPassword.value;
+  unlockRecipients.textContent = loadingRecipients ? 'Verifica in corso…' : 'Mostra destinatari';
+  recipientSelect.disabled = placing || !recipientsUnlocked || Boolean(pending?.recipient);
+  checkout.disabled = placing || !orderable || !recipientsUnlocked || !(pending?.recipient || recipientSelect.value);
   checkout.textContent = placing ? 'Invio in corso…' : pending ? 'Riprova lo stesso ordine' : 'Prenota l’ordine';
   for (const button of byId('menu-groups').querySelectorAll('button[data-id]')) {
     button.disabled = !canAdd(button.dataset.id);
@@ -187,6 +198,7 @@ function showOrder(order) {
   tracking.hidden = false;
   byId('order-code').textContent = `#${order.code}`;
   byId('order-status').textContent = order.status;
+  message(byId('order-recipient'), order.recipient ? `Da consegnare a ${order.recipient}` : '');
   byId('order-instructions').textContent = order.state === 3
     ? 'Il banco ha registrato il ritiro.'
     : order.state === 2 ? 'Mostra questo numero per il ritiro. Il pagamento si fa a Vitty o al Presidente.'
@@ -220,18 +232,71 @@ async function loadOrder(token) {
   }
 }
 
+function displayRecipients(names = []) {
+  const selected = pending?.recipient ?? recipientSelect.value;
+  recipientsUnlocked = names.length > 0;
+  recipientField.hidden = !recipientsUnlocked;
+  recipientSelect.replaceChildren(new Option('Scegli un nome', ''));
+  if (!recipientsUnlocked) return;
+  for (const name of names) recipientSelect.add(new Option(name, name));
+  if (pending?.recipient && !names.includes(pending.recipient)) {
+    recipientSelect.add(new Option(pending.recipient, pending.recipient));
+  }
+  recipientSelect.value = selected;
+}
+
+classPassword.addEventListener('input', () => {
+  displayRecipients();
+  classPassword.removeAttribute('aria-invalid');
+  message(byId('order-message'));
+  renderCart();
+});
+
+unlockRecipients.addEventListener('click', async () => {
+  if (unlockRecipients.disabled) return;
+  const value = classPassword.value;
+  loadingRecipients = true;
+  renderCart();
+  message(byId('order-message'));
+  try {
+    const { recipients } = await api('/api/orders/recipients', { method: 'POST', body: { classPassword: value } });
+    if (classPassword.value !== value) return;
+    displayRecipients(recipients);
+  } catch (error) {
+    if (classPassword.value !== value) return;
+    if (error.status === 401) {
+      classPassword.setAttribute('aria-invalid', 'true');
+      classPassword.select();
+    }
+    message(byId('order-message'), errorText(error));
+  } finally {
+    loadingRecipients = false;
+    renderCart();
+    if (recipientsUnlocked && !recipientSelect.disabled) recipientSelect.focus();
+  }
+});
+
+recipientSelect.addEventListener('change', renderCart);
+
 byId('checkout-form').addEventListener('submit', async event => {
   event.preventDefault();
-  if (placing || checkout.disabled) return;
+  if (placing) return;
+  if (!recipientsUnlocked) {
+    if (!unlockRecipients.disabled) unlockRecipients.click();
+    return;
+  }
+  if (checkout.disabled) return;
   classPassword.removeAttribute('aria-invalid');
   const retrying = Boolean(pending);
   if (!pending) {
     pending = {
       token: Array.from(crypto.getRandomValues(new Uint8Array(24)), byte => byte.toString(16).padStart(2, '0')).join(''),
-      items: Array.from(cart, ([id, quantity]) => ({ id, quantity }))
+      items: Array.from(cart, ([id, quantity]) => ({ id, quantity })),
+      recipient: recipientSelect.value
     };
-    persist('bar5joint.pending', pending);
   }
+  pending.recipient ||= recipientSelect.value;
+  persist('bar5joint.pending', pending);
   placing = true;
   renderCart();
   message(byId('order-message'));
@@ -245,6 +310,7 @@ byId('checkout-form').addEventListener('submit', async event => {
     renderHistory();
     pending = null;
     persist('bar5joint.pending', null);
+    displayRecipients();
     cart.clear();
     showOrder(order);
     tracking.scrollIntoView({ block: 'start' });
@@ -255,6 +321,8 @@ byId('checkout-form').addEventListener('submit', async event => {
       if (error.status !== 401) await refreshMenu();
     }
     if (error.status === 401) {
+      displayRecipients();
+      classPassword.disabled = false;
       classPassword.setAttribute('aria-invalid', 'true');
       classPassword.select();
     }

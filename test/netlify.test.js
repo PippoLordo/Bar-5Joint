@@ -23,6 +23,7 @@ function blobService() {
 
 const password = 'password-test-netlify';
 const classPassword = 'classe-test-netlify';
+const classRoster = '["Rossi Anna","Bianchi Marco","Rossi Anna"]';
 const base = 'https://bar.example';
 const token = number => number.toString(16).padStart(48, '0');
 
@@ -37,7 +38,7 @@ function call(handler, path, { body, method = 'GET', headers = {} } = {}) {
 
 test('Netlify: istanze separate condividono ordini, disponibilità e sessioni', async () => {
   const store = blobService();
-  const instance = () => createApi({ ...createBlobStorage(store), password, classPassword, secureCookie: true });
+  const instance = () => createApi({ ...createBlobStorage(store), password, classPassword, classRoster, secureCookie: true });
   const staff = instance();
   const login = await call(staff, '/api/staff/login', { method: 'POST', body: { password } });
   assert.equal(login.status, 200);
@@ -46,13 +47,14 @@ test('Netlify: istanze separate condividono ordini, disponibilità e sessioni', 
 
   const place = id => call(instance(), '/api/orders', {
     method: 'POST',
-    body: { token: token(id), classPassword, items: [{ id: 'acqua-2l', quantity: 2 }, { id: 'doddis-special', quantity: 1 }] }
+    body: { token: token(id), classPassword, recipient: 'Rossi Anna', items: [{ id: 'acqua-2l', quantity: 2 }, { id: 'doddis-special', quantity: 1 }] }
   });
   const concurrent = await Promise.all([place(1), place(1), place(2), place(3)]);
   assert.deepEqual(concurrent.map(response => response.status).sort(), [200, 201, 201, 201]);
   const data = await Promise.all(concurrent.map(response => response.json()));
   assert.equal(data[0].code, data[1].code);
   assert.equal(data[0].total, 10300);
+  assert.equal(data[0].recipient, 'Rossi Anna');
 
   const headers = { Cookie: cookie.split(';')[0] };
   const response = await call(instance(), '/api/staff/orders?menu=1', { headers });
@@ -62,6 +64,7 @@ test('Netlify: istanze separate condividono ordini, disponibilità e sessioni', 
   const ordersOnly = await call(instance(), '/api/staff/orders', { headers });
   assert.equal((await ordersOnly.json()).menu, undefined);
   assert.deepEqual(queue.map(order => order.code), ['0001', '0002', '0003']);
+  assert.equal(queue[0].recipient, 'Rossi Anna');
   for (let state = 1; state <= 3; state++) {
     const step = await call(instance(), `/api/staff/orders/${data[0].code}`, {
       method: 'PATCH', body: { state }, headers
@@ -92,15 +95,24 @@ test('Netlify: un deploy senza password mostra il listino e sospende gli ordini'
 test('gli ordini richiedono la password della classe, distinta da quella della gestione', async () => {
   const store = blobService();
   const instance = (secret = classPassword) => createApi({
-    ...createBlobStorage(store), password, classPassword: secret, secureCookie: true
+    ...createBlobStorage(store), password, classPassword: secret, classRoster, secureCookie: true
   });
   const request = (handler, fields = {}) => call(handler, '/api/orders', {
-    method: 'POST', body: { token: token(1), items: [{ id: 'acqua-2l', quantity: 1 }], ...fields }
+    method: 'POST', body: { token: token(1), recipient: 'Rossi Anna', items: [{ id: 'acqua-2l', quantity: 1 }], ...fields }
   });
   const handler = instance();
+  const publicMenu = await call(handler, '/api/menu');
+  assert.doesNotMatch(await publicMenu.text(), /Rossi Anna|Bianchi Marco/);
+  const recipientRequest = value => call(handler, '/api/orders/recipients', {
+    method: 'POST', body: { classPassword: value }
+  });
+  assert.equal((await recipientRequest('sbagliata')).status, 401);
+  assert.deepEqual((await (await recipientRequest(classPassword)).json()).recipients, ['Bianchi Marco', 'Rossi Anna']);
   assert.equal((await request(handler)).status, 401);
   assert.equal((await request(handler, { classPassword: password })).status, 401);
   assert.equal((await request(instance(password), { classPassword: password })).status, 503);
+  assert.equal((await request(handler, { classPassword, recipient: 'Fuori elenco' })).status, 400);
+  assert.equal((await request(handler, { classPassword, recipient: '' })).status, 400);
   assert.equal((await request(handler, { classPassword })).status, 201);
   assert.equal((await request(handler, { classPassword: 'password-vecchia' })).status, 401);
   assert.equal((await request(handler, { classPassword })).status, 200);

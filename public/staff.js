@@ -44,7 +44,9 @@ function renderOrders(orders, target, emptyMessage) {
         mutate(`/api/staff/orders/${order.code}`, { state: order.state + 1 }, button));
       total.append(button);
     }
-    article.append(header, el('p', 'muted', time.format(new Date(order.created))), lines, total);
+    article.append(header);
+    if (order.recipient) article.append(el('p', 'order-recipient', `Da consegnare a ${order.recipient}`));
+    article.append(el('p', 'muted', time.format(new Date(order.created))), lines, total);
     target.append(article);
   }
 }

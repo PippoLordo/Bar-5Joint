@@ -9,7 +9,7 @@ import { createBar } from '../src/server.js';
 const password = 'prova-banco-24';
 const classPassword = 'prova-classe-24';
 async function start(database) {
-  const server = createBar({ database, password, classPassword });
+  const server = createBar({ database, password, classPassword, classRoster: '["Rossi Anna"]' });
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
   let cookie;
@@ -58,7 +58,7 @@ test('menù, coda su due client, riavvio e ritiro', async t => {
   }
 
   const token = 'a'.repeat(48);
-  const body = { token, classPassword, items: [{ id: 'prosciutto', quantity: 2, price: 1 }, { id: 'acqua-2l', quantity: 1 }] };
+  const body = { token, classPassword, recipient: 'Rossi Anna', items: [{ id: 'prosciutto', quantity: 2, price: 1 }, { id: 'acqua-2l', quantity: 1 }] };
   const responses = await Promise.all([
     req('/api/orders', { method: 'POST', body }),
     req('/api/orders', { method: 'POST', body })
@@ -66,6 +66,7 @@ test('menù, coda su due client, riavvio e ritiro', async t => {
   assert.deepEqual(responses.map(result => result[0]).sort(), [200, 201]);
   const order = responses[0][1];
   assert.equal(order.total, 490);
+  assert.equal(order.recipient, 'Rossi Anna');
   assert.equal(order.code, responses[1][1].code);
   assert.equal((await req('/api/orders/current', { token: 'b'.repeat(48) }))[0], 404);
   assert.equal((await req('/api/staff/orders'))[0], 401);

@@ -28,7 +28,7 @@ for (const file of readdirSync(thumbnailDirectory)) {
   ]);
 }
 
-export function createBar({ database, password, classPassword, secureCookie = false, trustProxy = false }) {
+export function createBar({ database, password, classPassword, classRoster, secureCookie = false, trustProxy = false }) {
   if (typeof password !== 'string' || password.length < 12 || password.length > 128) {
     throw new Error('BAR_PASSWORD deve avere tra 12 e 128 caratteri.');
   }
@@ -42,7 +42,7 @@ export function createBar({ database, password, classPassword, secureCookie = fa
   }, 60_000).unref();
 
   const api = createApi({
-    orders, password, classPassword, secureCookie,
+    orders, password, classPassword, classRoster, secureCookie,
     sessions: {
       get: token => sessions.get(token),
       set(token, expires, oldToken) {
@@ -116,6 +116,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
     database: process.env.BAR_DB ?? 'data/bar.sqlite',
     password,
     classPassword,
+    classRoster: process.env.CLASS_ROSTER ?? '["Alunno di prova"]',
     secureCookie: process.env.BAR_SECURE_COOKIE === '1',
     trustProxy: process.env.BAR_TRUST_PROXY === '1'
   });

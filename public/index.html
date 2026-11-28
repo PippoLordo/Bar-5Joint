@@ -32,6 +32,7 @@
       </div>
       <label id="history-label" class="history-label" for="order-history" hidden>Altri ordini su questo dispositivo</label>
       <select id="order-history" hidden></select>
+      <p id="order-recipient" hidden></p>
       <p id="order-instructions"></p>
       <button id="forget-order" class="button outline" type="button" hidden>Rimuovi ordine ritirato</button>
     </section>
@@ -51,6 +52,13 @@
         <form id="checkout-form" class="checkout-form">
           <label for="class-password">Password della classe</label>
           <input id="class-password" type="password" autocomplete="off" maxlength="128" aria-describedby="order-message" required>
+          <button id="unlock-recipients" class="button outline full" type="button" disabled>Mostra destinatari</button>
+          <div id="recipient-field" class="recipient-field" hidden>
+            <label for="recipient">A chi va portato l’ordine?</label>
+            <select id="recipient" autocomplete="off" disabled>
+              <option value="">Scegli un nome</option>
+            </select>
+          </div>
           <button id="checkout" class="button primary full" type="submit" disabled>Prenota l’ordine</button>
         </form>
         <p id="order-message" class="notice" role="status" hidden></p>
