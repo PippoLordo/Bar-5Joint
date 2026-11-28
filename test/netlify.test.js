@@ -54,8 +54,12 @@ test('Netlify: istanze separate condividono ordini, disponibilità e sessioni', 
   assert.equal(data[0].total, 10300);
 
   const headers = { Cookie: cookie.split(';')[0] };
-  const response = await call(instance(), '/api/staff/orders', { headers });
-  const queue = (await response.json()).active;
+  const response = await call(instance(), '/api/staff/orders?menu=1', { headers });
+  const { active: queue, menu } = await response.json();
+  assert.equal(menu.open, true);
+  assert.deepEqual(menu.categories.map(category => category.id), ['panini', 'merende', 'bevande', 'speciali']);
+  const ordersOnly = await call(instance(), '/api/staff/orders', { headers });
+  assert.equal((await ordersOnly.json()).menu, undefined);
   assert.deepEqual(queue.map(order => order.code), ['0001', '0002', '0003']);
   for (let state = 1; state <= 3; state++) {
     const step = await call(instance(), `/api/staff/orders/${data[0].code}`, {
