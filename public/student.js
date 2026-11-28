@@ -9,6 +9,7 @@ const unlockRecipients = byId('unlock-recipients');
 const recipientField = byId('recipient-field');
 const recipientSelect = byId('recipient');
 const reloadMenu = byId('reload-menu');
+const cartShortcut = byId('cart-shortcut');
 const tracking = byId('ordine');
 const forgetOrder = byId('forget-order');
 const limits = { quantity: 10, pieces: 20 };
@@ -69,6 +70,7 @@ function renderCart() {
   const focusKey = document.activeElement?.dataset.adjust;
   const lines = byId('cart-lines');
   let total = 0;
+  let pieces = 0;
   let unavailable = false;
   lines.replaceChildren();
   for (const [id, quantity] of cart) {
@@ -81,10 +83,12 @@ function renderCart() {
     row.append(el('span', '', item.available ? item.name : `${item.name} · esaurito`), controls);
     lines.append(row);
     total += quantity * item.price;
+    pieces += quantity;
   }
   byId('cart-empty').hidden = cart.size > 0;
   byId('cart-total').textContent = euro(total);
-  byId('cart-shortcut').hidden = cart.size === 0;
+  cartShortcut.hidden = pieces === 0;
+  byId('cart-shortcut-count').textContent = pieces ? `· ${pieces} ${pieces === 1 ? 'articolo' : 'articoli'}` : '';
   byId('cart-shortcut-total').textContent = euro(total);
   const orderable = pending || (menu?.open && cart.size > 0 && !unavailable);
   classPassword.disabled = placing;
@@ -364,6 +368,11 @@ document.querySelector('a[href="#ordine"]').addEventListener('click', event => {
 renderHistory();
 if (previous) showOrder(previous.order);
 reloadMenu.addEventListener('click', refreshMenu);
+
+const cartObserver = new IntersectionObserver(([entry]) => {
+  cartShortcut.classList.toggle('cart-visible', entry.isIntersecting);
+});
+cartObserver.observe(byId('cart-title'));
 
 function refreshVisiblePage() {
   if (document.hidden) return;
