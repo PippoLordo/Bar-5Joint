@@ -40,7 +40,9 @@ test('menù, coda su due client, riavvio e ritiro', async t => {
     await rm(directory, { recursive: true, force: true });
   });
   const req = (...args) => bar.request(...args);
-  assert.match((await req('/'))[1], /Il menù/);
+  const [, home] = await req('/');
+  assert.match(home, /Il menù/);
+  assert.match(home, /href="\/banco">Gestione ordini<\/a>/);
   assert.match((await req('/banco'))[1], /Password di gestione/);
   const [menuStatus, menu] = await req('/api/menu');
   assert.equal(menuStatus, 200);
