@@ -11,6 +11,10 @@ Web app del **gruppo 6** per prenotare la merenda e ritirarla al banco. Chi ordi
 
 Gli ordini vengono salvati in `data/bar.sqlite`. Puoi chiudere e riaprire il programma senza perdere gli ordini. La password temporanea cambia al riavvio. Consulta la [guida all’uso](docs/GUIDA.md) per usare il bar da più dispositivi, configurare una password e modificare il menù.
 
+## Pubblicazione su Netlify
+
+Il repository include la configurazione per pubblicare il menù e il banco con Netlify Functions e Netlify Blobs. Dopo aver collegato il repository, imposta `BAR_PASSWORD` e avvia un deploy. Consulta la [guida per Netlify](docs/NETLIFY.md) per i valori e la verifica.
+
 ## Lavoro di gruppo
 
 Il PDF del gruppo riporta tre componenti. La ripartizione proposta accorpa il coordinamento e lo sviluppo delle bevande.

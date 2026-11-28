@@ -1,0 +1,5 @@
+[
+  {"id":"gta-6","name":"GTA 6","description":"Grand Theft Auto VI, edizione standard per PS5.","price":7999},
+  {"id":"ps5","name":"PS5","description":"PlayStation 5 da 1 TB con lettore disco.","price":64999},
+  {"id":"doddis-special","name":"Doddis Special","description":"Speciale del bar.","price":10000}
+]

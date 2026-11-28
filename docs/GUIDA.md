@@ -6,10 +6,10 @@ Installa Node.js 24 o successivo, apri la cartella di Bar 5Joint nel terminale e
 
 ## Per chi ordina
 
-1. Scegli dal menù tra Panini, Merende e Bevande e premi **Aggiungi**. Puoi variare le quantità nel carrello.
+1. Scegli dal menù tra Panini, Merende, Bevande e Speciali e premi **Aggiungi**. Puoi variare le quantità nel carrello.
 2. Premi **Prenota l’ordine**. Aspetta che compaia il numero, per esempio **#0001**.
 3. Controlla lo stato in **Il tuo ordine**. Da quel browser puoi riaprire la pagina e selezionare gli eventuali ordini precedenti.
-4. Quando lo stato diventa **Pronto**, mostra il numero al banco per pagare e ritirare l’ordine.
+4. Quando lo stato diventa **Pronto**, mostra il numero al banco per ritirare l’ordine. Il pagamento si fa a Vitty o al Presidente.
 
 Se la connessione cade durante l’invio, usa **Riprova lo stesso ordine**. Il server riconosce la prenotazione precedente se l’aveva già salvata.
 
@@ -45,6 +45,8 @@ Dal telefono collegato allo stesso Wi-Fi apri `http://IP-DEL-COMPUTER:3000`, sos
 
 Per l’accesso dall’esterno serve un host che esegua Node, con disco persistente e HTTPS. Usa una sola istanza del processo. Il repository GitHub ospita i sorgenti del progetto. I dati degli ordini e la password restano nell’ambiente che esegue il programma.
 
-Il listino iniziale è stato scelto per il progetto. Prima dell’uso al banco, aggiorna prezzi e descrizioni con il listino effettivo in `src/menu/`. Ogni prezzo usa centesimi interi, per esempio `150` indica €1,50. Ogni prodotto ha un ID univoco. Riavvia dopo aver modificato i file. Gli ordini registrati conservano prezzi e nomi validi al momento della prenotazione.
+Il menù del banco contiene 6 panini, 8 merende, 3 bevande e 3 speciali. Per aggiornare i prezzi e le descrizioni, modifica i file in `src/menu/`. Ogni prezzo usa centesimi interi, per esempio `150` indica €1,50. Ogni prodotto ha un ID univoco. Riavvia dopo aver modificato i file. Gli ordini registrati conservano prezzi e nomi validi al momento della prenotazione.
 
 Per eseguire una copia coerente del database, arresta il programma prima di copiare la cartella `data/`. Gli ordini non richiedono nome, classe o account personale.
+
+I prezzi di riferimento degli Speciali sono quelli della versione standard di [GTA VI per PS5](https://store.playstation.com/it-it/product/EP1004-PPSA01547_00-GTAVISTANDARD001) e della [PS5 con lettore disco](https://blog.it.playstation.com/?p=130139). Le immagini dei due prodotti provengono dalle rispettive pagine PlayStation.

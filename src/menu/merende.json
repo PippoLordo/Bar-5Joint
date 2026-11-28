@@ -1,5 +1,10 @@
 [
-  {"id":"croissant","name":"Croissant al cioccolato","description":"Croissant con ripieno al cioccolato.","price":130},
-  {"id":"muffin","name":"Muffin alla vaniglia","description":"Muffin monoporzione alla vaniglia.","price":160},
-  {"id":"focaccina","name":"Focaccina","description":"Focaccina all’olio di oliva.","price":150}
+  {"id":"masticante","name":"Masticante","description":"Gomma da masticare.","price":20},
+  {"id":"smarties","name":"Smarties","description":"Confetti di cioccolato.","price":80},
+  {"id":"fonzies","name":"Fonzies","description":"Snack al formaggio.","price":150},
+  {"id":"grissini","name":"Grissini","description":"Grissini di pane.","price":200},
+  {"id":"cornetto-vuoto","name":"Cornetto vuoto","description":"Cornetto senza farcitura.","price":120},
+  {"id":"cornetto-crema","name":"Cornetto alla crema","description":"Cornetto farcito con crema.","price":150},
+  {"id":"croissant","name":"Cornetto al cioccolato","description":"Cornetto farcito con cioccolato.","price":150},
+  {"id":"pringles","name":"Pringles","description":"Patatine.","price":220}
 ]
