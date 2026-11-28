@@ -45,6 +45,6 @@ Dal telefono collegato allo stesso Wi-Fi apri `http://IP-DEL-COMPUTER:3000`, sos
 
 Per l’accesso dall’esterno serve un host che esegua Node, con disco persistente e HTTPS. Usa una sola istanza del processo. Il repository GitHub ospita i sorgenti del progetto. I dati degli ordini e la password restano nell’ambiente che esegue il programma.
 
-Il listino iniziale è stato scelto per il progetto. Prima dell’uso al banco, aggiorna prezzi e descrizioni con il listino effettivo in `src/menu/`. Ogni prezzo usa centesimi interi, per esempio `150` indica €1,50. Ogni prodotto ha un ID univoco. Riavvia dopo aver modificato i file. Gli ordini registrati conservano prezzi e nomi validi al momento della prenotazione.
+Il menù del banco contiene 6 panini, 8 merende e 3 bevande. Per aggiornare i prezzi e le descrizioni, modifica i file in `src/menu/`. Ogni prezzo usa centesimi interi, per esempio `150` indica €1,50. Ogni prodotto ha un ID univoco. Riavvia dopo aver modificato i file. Gli ordini registrati conservano prezzi e nomi validi al momento della prenotazione.
 
 Per eseguire una copia coerente del database, arresta il programma prima di copiare la cartella `data/`. Gli ordini non richiedono nome, classe o account personale.

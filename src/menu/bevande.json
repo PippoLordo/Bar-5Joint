@@ -1,5 +1,5 @@
 [
-  {"id":"acqua-2l","name":"Acqua naturale 2 L","description":"Bottiglia da due litri.","price":150},
-  {"id":"succo","name":"Succo alla pesca","description":"Succo di frutta alla pesca, 200 mL.","price":140},
-  {"id":"te","name":"Tè al limone","description":"Tè freddo al limone, 400 mL.","price":180}
+  {"id":"bottiglietta-acqua","name":"Bottiglietta d’acqua","description":"Acqua in bottiglietta.","price":70},
+  {"id":"caffe","name":"Caffè","description":"Caffè.","price":50},
+  {"id":"acqua-2l","name":"Acqua da 2 litri","description":"Bottiglia d’acqua da 2 litri.","price":150}
 ]

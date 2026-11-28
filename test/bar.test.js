@@ -44,6 +44,10 @@ test('menù, coda su due client, riavvio e ritiro', async t => {
   const [menuStatus, menu] = await req('/api/menu');
   assert.equal(menuStatus, 200);
   assert.deepEqual(menu.categories.map(category => category.id), ['panini', 'merende', 'bevande']);
+  assert.deepEqual(menu.categories.map(category => category.products.length), [6, 8, 3]);
+  assert.equal(menu.categories[0].products.find(product => product.id === 'prosciutto').price, 170);
+  assert.equal(menu.categories[1].products.find(product => product.id === 'masticante').price, 20);
+  assert.equal(menu.categories[2].products.find(product => product.id === 'acqua-2l').price, 150);
 
   const token = 'a'.repeat(48);
   const body = { token, items: [{ id: 'prosciutto', quantity: 2, price: 1 }, { id: 'acqua-2l', quantity: 1 }] };
@@ -53,7 +57,7 @@ test('menù, coda su due client, riavvio e ritiro', async t => {
   ]);
   assert.deepEqual(responses.map(result => result[0]).sort(), [200, 201]);
   const order = responses[0][1];
-  assert.equal(order.total, 650);
+  assert.equal(order.total, 490);
   assert.equal(order.code, responses[1][1].code);
   assert.equal((await req('/api/orders/current', { token: 'b'.repeat(48) }))[0], 404);
   assert.equal((await req('/api/staff/orders'))[0], 401);

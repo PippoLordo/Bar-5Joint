@@ -4,6 +4,8 @@
 
 ## Ruoli e attività
 
+La tabella riporta le prime pull request dell’esercitazione. Il catalogo attuale è il listino del bar conservato nei tre file di `src/menu/`.
+
 | Branch | Modifica | Revisione prevista |
 | --- | --- | --- |
 | `menu/panini` | Mozzarella e pomodoro, Salame e provola | Violi |

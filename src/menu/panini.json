@@ -1,5 +1,8 @@
 [
-  {"id":"prosciutto","name":"Prosciutto e formaggio","description":"Panino con prosciutto cotto e formaggio.","price":250},
-  {"id":"mozzarella","name":"Mozzarella e pomodoro","description":"Panino con mozzarella e pomodoro a fette.","price":280},
-  {"id":"salame","name":"Salame e provola","description":"Panino con salame e provola.","price":300}
+  {"id":"salame-piccante","name":"Panino con Salame Piccante","description":"Pane, salame piccante e formaggio.","price":170},
+  {"id":"salame","name":"Panino con Salame","description":"Pane, salame e formaggio.","price":170},
+  {"id":"prosciutto","name":"Panino con Prosciutto","description":"Pane, prosciutto e formaggio.","price":170},
+  {"id":"lattughino","name":"Lattughino","description":"Pane, formaggio, prosciutto, lattuga e pomodoro.","price":220},
+  {"id":"panino-nutella","name":"Panino al burro con Nutella","description":"Pane burrato con Nutella.","price":150},
+  {"id":"hot-dog","name":"Hot Dog","description":"Hot dog.","price":220}
 ]
