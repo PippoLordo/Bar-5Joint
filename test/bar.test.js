@@ -42,7 +42,7 @@ test('menù, coda su due client, riavvio e ritiro', async t => {
   const req = (...args) => bar.request(...args);
   const [, home] = await req('/');
   assert.match(home, /Il menù/);
-  assert.match(home, /href="\/banco">Gestione ordini<\/a>/);
+  assert.match(home, /href="#ordine">Il tuo ordine<\/a>\s*<a[^>]+href="\/banco">Gestione ordini<\/a>/);
   assert.match((await req('/banco'))[1], /Password di gestione/);
   const [menuStatus, menu] = await req('/api/menu');
   assert.equal(menuStatus, 200);

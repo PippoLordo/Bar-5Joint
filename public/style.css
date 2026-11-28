@@ -112,8 +112,6 @@ h2 { font-size: clamp(1.9rem, 4vw, 2.9rem); line-height: 1.03; }
 .notice { border-left: 3px solid var(--warm); padding: 7px 11px; color: #ffd5bb; background: #3d2b24; }
 .footer { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 8px 20px; margin-top: 30px; padding-block: 20px; border-top: 1px solid var(--line); color: var(--muted); font-size: .83rem; }
 
-.management-link { min-height: 37px; }
-
 .staff-main { min-height: 67vh; }
 .staff-title { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-block: 24px; padding: clamp(20px, 4vw, 41px); border: 1px solid var(--line); border-radius: 23px; background: linear-gradient(118deg, #1c2a1d, #293d29); }
 .staff-title h1 { font-size: clamp(2.25rem, 7vw, 5.4rem); }
@@ -156,6 +154,10 @@ summary { cursor: pointer; font-weight: 650; }
   .hero-image { position: static; grid-row: 1; width: 100%; height: 155px; object-position: center 54%; }
   .hero::after { background: linear-gradient(180deg, transparent 98px, #1d2c1f 163px); }
   .product-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 135px), 1fr)); gap: 9px; }
+}
+@media (max-width: 420px) {
+  .menu-page .masthead-inner { flex-wrap: wrap; gap: 6px; padding-block: 8px; }
+  .menu-page .masthead nav { flex-basis: 100%; }
 }
 @media (prefers-reduced-motion: reduce) {
   .product { transition: none; }
