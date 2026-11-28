@@ -4,6 +4,7 @@ const byId = id => document.getElementById(id);
 const cart = new Map();
 const products = new Map();
 const checkout = byId('checkout');
+const reloadMenu = byId('reload-menu');
 const tracking = byId('ordine');
 const forgetOrder = byId('forget-order');
 const limits = { quantity: 10, pieces: 20 };
@@ -21,6 +22,12 @@ const persist = (key, value) => {
 
 let menu;
 let menuVersion;
+let menuFetchedAt = 0;
+let menuRefresh;
+let orderRefresh;
+let checkedOrderAt = 0;
+const menuInterval = 90_000;
+const orderInterval = 12_000;
 let pending = readSaved('bar5joint.pending');
 const historySelect = byId('order-history');
 let history = readSaved('bar5joint.history') ?? [];
@@ -56,6 +63,7 @@ function renderCart() {
   const focusKey = document.activeElement?.dataset.adjust;
   const lines = byId('cart-lines');
   let total = 0;
+  let unavailable = false;
   lines.replaceChildren();
   for (const [id, quantity] of cart) {
     const item = products.get(id);
@@ -63,7 +71,8 @@ function renderCart() {
     const row = el('li');
     const controls = el('div', 'qty');
     controls.append(quantityButton(id, -1), el('span', '', quantity), quantityButton(id, 1));
-    row.append(el('span', '', item.name), controls);
+    unavailable ||= !item.available;
+    row.append(el('span', '', item.available ? item.name : `${item.name} · esaurito`), controls);
     lines.append(row);
     total += quantity * item.price;
   }
@@ -71,7 +80,7 @@ function renderCart() {
   byId('cart-total').textContent = euro(total);
   byId('cart-shortcut').hidden = cart.size === 0;
   byId('cart-shortcut-total').textContent = euro(total);
-  checkout.disabled = placing || (!pending && (!menu?.open || !cart.size));
+  checkout.disabled = placing || (!pending && (!menu?.open || !cart.size || unavailable));
   checkout.textContent = placing ? 'Invio in corso…' : pending ? 'Riprova lo stesso ordine' : 'Prenota l’ordine';
   for (const button of byId('menu-groups').querySelectorAll('button[data-id]')) {
     button.disabled = !canAdd(button.dataset.id);
@@ -123,7 +132,18 @@ function renderMenu() {
   if (focusId) [...groups.querySelectorAll('button')].find(button => button.dataset.id === focusId)?.focus();
 }
 
-async function refreshMenu() {
+function refreshMenu() {
+  if (menuRefresh) return menuRefresh;
+  reloadMenu.disabled = true;
+  menuFetchedAt = Date.now();
+  menuRefresh = loadMenu().finally(() => {
+    menuRefresh = null;
+    reloadMenu.disabled = false;
+  });
+  return menuRefresh;
+}
+
+async function loadMenu() {
   try {
     const latest = await api('/api/menu');
     const version = JSON.stringify(latest);
@@ -132,6 +152,7 @@ async function refreshMenu() {
       menu = latest;
       products.clear();
       for (const category of menu.categories) for (const product of category.products) products.set(product.id, product);
+      for (const id of cart.keys()) if (!products.has(id)) cart.delete(id);
       if (cart.size === 0 && pending) {
         for (const line of pending.items) if (products.has(line.id)) cart.set(line.id, line.quantity);
       }
@@ -139,6 +160,7 @@ async function refreshMenu() {
     }
     message(byId('menu-error'));
   } catch (error) {
+    if (!menu) byId('menu-status').textContent = 'Menù non disponibile';
     message(byId('menu-error'), errorText(error));
   }
 }
@@ -171,9 +193,19 @@ function showOrder(order) {
   forgetOrder.hidden = order.state !== 3;
 }
 
-async function refreshOrder() {
+function refreshOrder() {
   if (!previous || previous.order.state === 3) return;
   const token = previous.token;
+  if (orderRefresh?.token === token) return orderRefresh.promise;
+  checkedOrderAt = Date.now();
+  const promise = loadOrder(token).finally(() => {
+    if (orderRefresh?.promise === promise) orderRefresh = null;
+  });
+  orderRefresh = { token, promise };
+  return promise;
+}
+
+async function loadOrder(token) {
   try {
     const order = await api('/api/orders/current', { token });
     if (previous?.token !== token || order.state < previous.order.state) return;
@@ -253,10 +285,15 @@ document.querySelector('a[href="#ordine"]').addEventListener('click', event => {
 
 renderHistory();
 if (previous) showOrder(previous.order);
+reloadMenu.addEventListener('click', refreshMenu);
+
+function refreshVisiblePage() {
+  if (document.hidden) return;
+  const now = Date.now();
+  if (now - menuFetchedAt >= menuInterval) refreshMenu();
+  if (now - checkedOrderAt >= orderInterval) refreshOrder();
+}
+
 await Promise.all([refreshMenu(), refreshOrder()]);
-setInterval(() => {
-  if (!document.hidden) {
-    refreshOrder();
-    refreshMenu();
-  }
-}, 5000);
+setInterval(refreshVisiblePage, 4000);
+document.addEventListener('visibilitychange', refreshVisiblePage);

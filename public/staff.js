@@ -8,10 +8,14 @@ const notice = byId('staff-message');
 const actions = ['Inizia preparazione', 'Segna come pronto', 'Conferma ritiro'];
 const time = new Intl.DateTimeFormat('it-IT', { dateStyle: 'short', timeStyle: 'short' });
 let working = false;
-let refreshing = false;
+let refreshInFlight;
+let lastRefreshAt = 0;
+let lastMenuAt = 0;
 let lastOrders;
 let lastMenu;
 let signedIn = false;
+const refreshInterval = 16_000;
+const menuInterval = 90_000;
 
 function switchView(isSignedIn) {
   signedIn = isSignedIn;
@@ -71,24 +75,35 @@ function renderStock(menu) {
   }
 }
 
-async function refresh() {
-  if (refreshing) return;
-  refreshing = true;
+function displayMenu(menu) {
+  lastMenuAt = Date.now();
+  const version = JSON.stringify(menu);
+  if (version === lastMenu) return;
+  lastMenu = version;
+  renderStock(menu);
+}
+
+function refresh({ includeMenu = false } = {}) {
+  if (refreshInFlight) return refreshInFlight;
+  lastRefreshAt = Date.now();
+  refreshInFlight = loadWorkspace(includeMenu).finally(() => {
+    refreshInFlight = null;
+  });
+  return refreshInFlight;
+}
+
+async function loadWorkspace(includeMenu) {
   try {
-    const [orders, menu] = await Promise.all([api('/api/staff/orders'), api('/api/menu')]);
+    const { menu, ...orders } = await api(includeMenu ? '/api/staff/orders?menu=1' : '/api/staff/orders');
     switchView(true);
     const focus = document.activeElement?.dataset.focus;
     const ordersVersion = JSON.stringify(orders);
-    const menuVersion = JSON.stringify(menu);
     if (ordersVersion !== lastOrders) {
       lastOrders = ordersVersion;
       renderOrders(orders.active, byId('active'), 'Nessun ordine in coda.');
       renderOrders(orders.completed, byId('completed'), 'Nessun ordine ritirato.');
     }
-    if (menuVersion !== lastMenu) {
-      lastMenu = menuVersion;
-      renderStock(menu);
-    }
+    if (menu) displayMenu(menu);
     if (focus) [...workspace.querySelectorAll('[data-focus]')].find(button => button.dataset.focus === focus)?.focus();
   } catch (error) {
     if (error.status === 401) {
@@ -98,24 +113,30 @@ async function refresh() {
       if (!signedIn) switchView(false);
       message(notice, errorText(error));
     }
-  } finally {
-    refreshing = false;
   }
 }
 
 async function mutate(path, body, button) {
-  if (working || refreshing) return;
+  if (working) return;
   working = true;
+  const moveOrder = path.startsWith('/api/staff/orders/');
+  const focus = button.dataset.focus;
   button.disabled = true;
   message(notice);
   try {
-    await api(path, { method: 'PATCH', body });
+    await refreshInFlight;
+    if (!signedIn) return;
+    const result = await api(path, { method: 'PATCH', body });
+    if (moveOrder) await refresh();
+    else displayMenu(result);
   } catch (error) {
     message(notice, errorText(error));
+    if (error.status === 401) switchView(false);
+    else if (error.status === 409) await refresh({ includeMenu: !moveOrder });
   } finally {
-    await refresh();
     working = false;
     button.disabled = false;
+    if (focus) [...workspace.querySelectorAll('[data-focus]')].find(node => node.dataset.focus === focus)?.focus();
   }
 }
 
@@ -128,7 +149,7 @@ byId('login-form').addEventListener('submit', async event => {
   try {
     await api('/api/staff/login', { method: 'POST', body: { password: password.value } });
     password.value = '';
-    await refresh();
+    await refresh({ includeMenu: true });
   } catch (error) {
     message(notice, errorText(error));
   } finally {
@@ -137,8 +158,10 @@ byId('login-form').addEventListener('submit', async event => {
 });
 
 logout.addEventListener('click', async () => {
-  if (working || refreshing) return;
+  if (working) return;
+  working = true;
   try {
+    await refreshInFlight;
     await api('/api/staff/logout', { method: 'POST', body: {} });
     switchView(false);
     message(notice);
@@ -146,14 +169,30 @@ logout.addEventListener('click', async () => {
   } catch (error) {
     if (error.status === 401) switchView(false);
     else message(notice, errorText(error));
+  } finally {
+    working = false;
   }
 });
-byId('reload').addEventListener('click', () => {
+byId('reload').addEventListener('click', async () => {
   if (working) return;
+  working = true;
   message(notice);
-  refresh();
+  try {
+    await refreshInFlight;
+    await refresh({ includeMenu: true });
+  } finally {
+    working = false;
+  }
 });
-await refresh();
-setInterval(() => {
-  if (signedIn && !document.hidden && !working) refresh();
-}, 4000);
+
+function refreshVisibleQueue() {
+  if (!signedIn || document.hidden || working) return;
+  const now = Date.now();
+  if (now - lastRefreshAt >= refreshInterval) {
+    refresh({ includeMenu: now - lastMenuAt >= menuInterval });
+  }
+}
+
+await refresh({ includeMenu: true });
+setInterval(refreshVisibleQueue, 4000);
+document.addEventListener('visibilitychange', refreshVisibleQueue);

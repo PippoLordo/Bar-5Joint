@@ -68,6 +68,8 @@ h2 { font-size: clamp(1.9rem, 4vw, 2.9rem); line-height: 1.03; }
 .layout, .staff-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(230px, 295px); gap: clamp(19px, 3vw, 40px); align-items: start; }
 .section-head, .tracking-head, .total { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .pill { display: inline-block; width: fit-content; border: 1px solid #455d3a; border-radius: 99px; padding: 6px 10px; color: var(--accent); background: #263823; font-weight: 730; font-size: .76rem; }
+.menu-actions { display: flex; justify-content: end; align-items: center; flex-wrap: wrap; gap: 7px; }
+.menu-actions .button { min-height: 35px; font-size: .79rem; padding: 5px 9px; }
 .pill.closed { border-color: #705747; color: #ffd2b8; background: #3d2b24; }
 .categories { display: flex; flex-wrap: wrap; gap: 8px; margin: 17px 0 24px; }
 .categories a { color: var(--ink); background: var(--panel); text-decoration: none; border: 1px solid var(--line); padding: 7px 12px; border-radius: 99px; font-weight: 650; font-size: .88rem; }

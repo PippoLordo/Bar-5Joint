@@ -131,7 +131,7 @@ export function createApi({ orders, sessions, password, secureCookie = false, li
 
   return async (req, ip) => {
     try {
-      const path = new URL(req.url).pathname;
+      const { pathname: path, searchParams } = new URL(req.url);
       const method = req.method;
       if (!passwordHash) {
         if (method === 'GET' && path === '/api/menu') {
@@ -173,7 +173,9 @@ export function createApi({ orders, sessions, password, secureCookie = false, li
       }
       if (method === 'GET' && path === '/api/staff/orders') {
         const { active, completed } = await orders.listOrders();
-        return respond({ active: active.map(publicOrder), completed: completed.map(publicOrder) });
+        const data = { active: active.map(publicOrder), completed: completed.map(publicOrder) };
+        if (searchParams.get('menu') === '1') data.menu = menu(await orders.getMenuState());
+        return respond(data);
       }
       const orderMatch = /^\/api\/staff\/orders\/([0-9]{1,15})$/.exec(path);
       if (method === 'PATCH' && orderMatch) {

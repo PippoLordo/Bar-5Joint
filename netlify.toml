@@ -19,3 +19,13 @@
     Content-Security-Policy = "default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
     Referrer-Policy = "no-referrer"
     X-Content-Type-Options = "nosniff"
+
+[[headers]]
+  for = "/menu-images/*"
+  [headers.values]
+    Cache-Control = "public, max-age=86400"
+
+[[headers]]
+  for = "/hero-bar.webp"
+  [headers.values]
+    Cache-Control = "public, max-age=86400"
