@@ -1,3 +1,5 @@
 [
-  {"id":"prosciutto","name":"Prosciutto e formaggio","description":"Panino con prosciutto cotto e formaggio.","price":250}
+  {"id":"prosciutto","name":"Prosciutto e formaggio","description":"Panino con prosciutto cotto e formaggio.","price":250},
+  {"id":"mozzarella","name":"Mozzarella e pomodoro","description":"Panino con mozzarella e pomodoro a fette.","price":280},
+  {"id":"salame","name":"Salame e provola","description":"Panino con salame e provola.","price":300}
 ]
