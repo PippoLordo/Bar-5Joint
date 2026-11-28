@@ -13,14 +13,14 @@
   <header class="masthead">
     <div class="shell masthead-inner">
       <a class="brand" href="/" aria-label="Bar 5Joint, menù"><img class="brand-mark" src="/brand-mark.png" width="44" height="44" alt=""><span>Bar <strong>5Joint</strong></span></a>
-      <nav aria-label="Navigazione principale"><a href="#menu">Menù</a><a href="#ordine">Il tuo ordine</a><a class="nav-plain" href="/banco">Banco</a></nav>
+      <nav aria-label="Navigazione principale"><a href="#menu">Menù</a><a href="#ordine">Il tuo ordine</a></nav>
     </div>
   </header>
   <main class="shell">
     <section class="hero" aria-labelledby="welcome">
       <div class="hero-copy">
         <h1 id="welcome">Palleschi's <em>office</em></h1>
-        <p>Scegli cosa ti va, prenota e ritira al banco durante l’intervallo.</p>
+        <p>Scegli cosa ti va, prenota e mostra il numero al ritiro durante l’intervallo.</p>
         <a class="button light" href="#menu">Sfoglia il menù <span aria-hidden="true">↓</span></a>
       </div>
       <img class="hero-image" src="/hero-bar.webp" alt="" fetchpriority="high" width="960" height="640">
@@ -32,6 +32,7 @@
       </div>
       <label id="history-label" class="history-label" for="order-history" hidden>Altri ordini su questo dispositivo</label>
       <select id="order-history" hidden></select>
+      <p id="order-recipient" hidden></p>
       <p id="order-instructions"></p>
       <button id="forget-order" class="button outline" type="button" hidden>Rimuovi ordine ritirato</button>
     </section>
@@ -48,7 +49,18 @@
         <ul id="cart-lines" class="lines"></ul>
         <div class="total"><span>Totale</span><strong id="cart-total">0,00 €</strong></div>
         <p class="muted">Il pagamento si fa a Vitty o al Presidente.</p>
-        <button id="checkout" class="button primary full" type="button" disabled>Prenota l’ordine</button>
+        <form id="checkout-form" class="checkout-form">
+          <label for="class-password">Password della classe</label>
+          <input id="class-password" type="password" autocomplete="off" maxlength="128" aria-describedby="order-message" required>
+          <button id="unlock-recipients" class="button outline full" type="button" disabled>Mostra destinatari</button>
+          <div id="recipient-field" class="recipient-field" hidden>
+            <label for="recipient">A chi va portato l’ordine?</label>
+            <select id="recipient" autocomplete="off" disabled>
+              <option value="">Scegli un nome</option>
+            </select>
+          </div>
+          <button id="checkout" class="button primary full" type="submit" disabled>Prenota l’ordine</button>
+        </form>
         <p id="order-message" class="notice" role="status" hidden></p>
       </aside>
     </div>

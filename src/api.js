@@ -25,6 +25,7 @@ const publicOrder = row => ({
   state: row.state,
   status: statuses[row.state],
   items: row.items,
+  recipient: row.recipient ?? null,
   total: row.total,
   created: row.created
 });
@@ -112,16 +113,44 @@ function buildOrder({ open, unavailable }, items) {
   return { items: lines, total, created: new Date().toISOString() };
 }
 
-export function createApi({ orders, sessions, password, secureCookie = false, limit = () => {} }) {
+const hashPassword = value => typeof value === 'string' && value.length >= 12 && value.length <= 128
+  ? digest(value) : null;
+const matchesPassword = (value, hash) => typeof value === 'string' && timingSafeEqual(digest(value), hash);
+
+function parseRecipients(value) {
+  try {
+    const names = JSON.parse(value);
+    if (!Array.isArray(names) || !names.every(name => typeof name === 'string')) return [];
+    return [...new Set(names.map(name => name.trim()).filter(Boolean))].sort(new Intl.Collator('it').compare);
+  } catch {
+    return [];
+  }
+}
+
+export function createApi({ orders, sessions, password, classPassword, classRoster = '', secureCookie = false, limit = () => {} }) {
   const sessionDuration = 8 * 3600;
-  const passwordHash = typeof password === 'string' && password.length >= 12 && password.length <= 128
-    ? digest(password) : null;
+  const passwordHash = hashPassword(password);
+  const classHash = hashPassword(classPassword);
+  const recipients = parseRecipients(classRoster);
+  const recipientNames = new Set(recipients);
+  const checkoutConfigured = Boolean(
+    passwordHash && classHash && recipients.length && !timingSafeEqual(passwordHash, classHash)
+  );
+
+  function requireClassPassword(value) {
+    if (!checkoutConfigured) throw new HttpError(503, 'Le prenotazioni non sono ancora configurate.');
+    if (!matchesPassword(value, classHash)) throw new HttpError(401, 'Password della classe errata.');
+  }
+  const currentMenu = async () => {
+    const state = passwordHash ? await orders.getMenuState() : { unavailable: [], open: false };
+    return menu({ ...state, open: checkoutConfigured && state.open });
+  };
 
   const sessionKey = token => token && createHmac('sha256', passwordHash).update(token).digest('hex');
 
   async function requireStaff(token) {
     if ((await sessions.get(sessionKey(token)) ?? 0) <= Date.now()) {
-      throw new HttpError(401, 'Accedi al banco per continuare.');
+      throw new HttpError(401, 'Accedi alla gestione per continuare.');
     }
   }
 
@@ -133,18 +162,22 @@ export function createApi({ orders, sessions, password, secureCookie = false, li
     try {
       const { pathname: path, searchParams } = new URL(req.url);
       const method = req.method;
-      if (!passwordHash) {
-        if (method === 'GET' && path === '/api/menu') {
-          return respond(menu({ unavailable: [], open: false }));
-        }
-        throw new HttpError(503, 'Il banco non è ancora configurato.');
+      if (method === 'GET' && path === '/api/menu') return respond(await currentMenu());
+      if (method === 'POST' && path === '/api/orders/recipients') {
+        limit(ip, 'order', 120, 60_000);
+        const { classPassword: value } = await readBody(req);
+        requireClassPassword(value);
+        return respond({ recipients });
       }
-      if (method === 'GET' && path === '/api/menu') return respond(menu(await orders.getMenuState()));
       if (method === 'POST' && path === '/api/orders') {
         limit(ip, 'order', 120, 60_000);
-        const { token, items } = await readBody(req);
+        const { token, items, classPassword: value, recipient } = await readBody(req);
+        requireClassPassword(value);
         if (typeof token !== 'string' || !tokenPattern.test(token)) throw new HttpError(400, 'Ordine non valido.');
-        const { order, created } = await orders.addOrder(token, state => buildOrder(state, items));
+        const { order, created } = await orders.addOrder(token, state => {
+          if (!recipientNames.has(recipient)) throw new HttpError(400, 'Scegli un destinatario dall’elenco della classe.');
+          return { ...buildOrder(state, items), recipient };
+        });
         return respond(publicOrder(order), created ? 201 : 200);
       }
       if (method === 'GET' && path === '/api/orders/current') {
@@ -154,12 +187,13 @@ export function createApi({ orders, sessions, password, secureCookie = false, li
         return respond(publicOrder(order));
       }
 
+      if (path.startsWith('/api/staff/') && !passwordHash) throw new HttpError(503, 'La gestione ordini non è ancora configurata.');
       const session = /(?:^|;\s*)bar_session=([a-f0-9]{48})(?:;|$)/.exec(req.headers.get('cookie') ?? '')?.[1];
       if (method === 'POST' && path === '/api/staff/login') {
         limit(ip, 'login', 15, 5 * 60_000);
         const { password: value } = await readBody(req);
-        if (typeof value !== 'string' || !timingSafeEqual(digest(value), passwordHash)) {
-          throw new HttpError(401, 'Password del banco errata.');
+        if (!matchesPassword(value, passwordHash)) {
+          throw new HttpError(401, 'Password di gestione errata.');
         }
         const token = newToken();
         await sessions.set(sessionKey(token), Date.now() + sessionDuration * 1000, sessionKey(session));
@@ -174,7 +208,7 @@ export function createApi({ orders, sessions, password, secureCookie = false, li
       if (method === 'GET' && path === '/api/staff/orders') {
         const { active, completed } = await orders.listOrders();
         const data = { active: active.map(publicOrder), completed: completed.map(publicOrder) };
-        if (searchParams.get('menu') === '1') data.menu = menu(await orders.getMenuState());
+        if (searchParams.get('menu') === '1') data.menu = await currentMenu();
         return respond(data);
       }
       const orderMatch = /^\/api\/staff\/orders\/([0-9]{1,15})$/.exec(path);
@@ -194,14 +228,14 @@ export function createApi({ orders, sessions, password, secureCookie = false, li
         const id = productMatch[1];
         if (!products.has(id) || typeof available !== 'boolean') throw new HttpError(400, 'Prodotto non valido.');
         await orders.setAvailable(id, available);
-        return respond(menu(await orders.getMenuState()));
+        return respond(await currentMenu());
       }
       if (method === 'PATCH' && path === '/api/staff/settings') {
         const { open } = await readBody(req);
         await requireStaff(session);
         if (typeof open !== 'boolean') throw new HttpError(400, 'Impostazione non valida.');
         await orders.setOpen(open);
-        return respond(menu(await orders.getMenuState()));
+        return respond(await currentMenu());
       }
       throw new HttpError(404, 'Pagina non trovata.');
     } catch (error) {

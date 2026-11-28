@@ -28,7 +28,7 @@ for (const file of readdirSync(thumbnailDirectory)) {
   ]);
 }
 
-export function createBar({ database, password, secureCookie = false, trustProxy = false }) {
+export function createBar({ database, password, classPassword, classRoster, secureCookie = false, trustProxy = false }) {
   if (typeof password !== 'string' || password.length < 12 || password.length > 128) {
     throw new Error('BAR_PASSWORD deve avere tra 12 e 128 caratteri.');
   }
@@ -42,7 +42,7 @@ export function createBar({ database, password, secureCookie = false, trustProxy
   }, 60_000).unref();
 
   const api = createApi({
-    orders, password, secureCookie,
+    orders, password, classPassword, classRoster, secureCookie,
     sessions: {
       get: token => sessions.get(token),
       set(token, expires, oldToken) {
@@ -109,16 +109,20 @@ export function createBar({ database, password, secureCookie = false, trustProxy
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   const password = process.env.BAR_PASSWORD ?? newToken().slice(0, 20);
+  const classPassword = process.env.CLASS_PASSWORD ?? newToken().slice(0, 20);
   const host = process.env.BAR_HOST ?? '127.0.0.1';
   const port = Number(process.env.PORT ?? 3000);
   const server = createBar({
     database: process.env.BAR_DB ?? 'data/bar.sqlite',
     password,
+    classPassword,
+    classRoster: process.env.CLASS_ROSTER ?? '["Alunno di prova"]',
     secureCookie: process.env.BAR_SECURE_COOKIE === '1',
     trustProxy: process.env.BAR_TRUST_PROXY === '1'
   });
   server.listen(port, host, () => {
     console.log(`Bar scolastico in ascolto su http://${host}:${server.address().port}`);
+    if (!process.env.CLASS_PASSWORD) console.log(`Password temporanea della classe: ${classPassword}`);
     if (!process.env.BAR_PASSWORD) console.log(`Password temporanea del banco: ${password}`);
   });
 }
