@@ -1,3 +1,5 @@
 [
-  {"id":"croissant","name":"Croissant al cioccolato","description":"Croissant con ripieno al cioccolato.","price":130}
+  {"id":"croissant","name":"Croissant al cioccolato","description":"Croissant con ripieno al cioccolato.","price":130},
+  {"id":"muffin","name":"Muffin alla vaniglia","description":"Muffin monoporzione alla vaniglia.","price":160},
+  {"id":"focaccina","name":"Focaccina","description":"Focaccina all’olio di oliva.","price":150}
 ]
