@@ -8,8 +8,8 @@ La tabella riporta le prime pull request dell’esercitazione. Il catalogo attua
 
 | Branch | Modifica | Revisione prevista |
 | --- | --- | --- |
-| `menu/panini` | Mozzarella e pomodoro, Salame e provola | Violi |
-| `menu/merende` | Muffin alla vaniglia, Focaccina | Violi |
+| `menu/panini` | Mozzarella e pomodoro, Salame e provola | Calareso |
+| `menu/merende` | Muffin alla vaniglia, Focaccina | Valerini |
 | `menu/bevande` | Succo alla pesca, Tè al limone | Violi |
 
 Calareso segue i panini, Valerini le merende e Violi le bevande e il coordinamento. È una ripartizione proposta in base ai tre componenti indicati dal PDF del gruppo.
